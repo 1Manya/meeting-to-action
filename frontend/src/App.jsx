@@ -26,6 +26,7 @@ export default function App() {
   const [error, setError] = useState(null);
   const [syncing, setSyncing] = useState(false);
   const [syncResult, setSyncResult] = useState(null);
+  const [deletingMeetingId, setDeletingMeetingId] = useState(null);
 
   useEffect(() => {
     refreshMeetingList();
@@ -72,6 +73,35 @@ export default function App() {
       setError(err.message);
     }
   }
+  async function handleDeleteMeeting(e, meeting) {
+  e.stopPropagation();
+
+  const confirmed = window.confirm(
+    `Are you sure you want to delete "${meeting.title}"?\n\nThis will permanently delete the meeting and all its action items.`
+  );
+
+  if (!confirmed) return;
+
+  setDeletingMeetingId(meeting.id);
+  setError(null);
+
+  try {
+    await deleteMeeting(meeting.id);
+
+    setMeetings((prev) =>
+      prev.filter((m) => m.id !== meeting.id)
+    );
+
+    if (activeMeeting?.id === meeting.id) {
+      setActiveMeeting(null);
+      setSyncResult(null);
+    }
+  } catch (err) {
+    setError(err.message);
+  } finally {
+    setDeletingMeetingId(null);
+  }
+}
 
   async function handleUpdateItem(itemId, fields) {
     try {
@@ -161,21 +191,33 @@ export default function App() {
             {loading ? 'Generating…' : 'Generate action items'}
           </button>
 
-          {meetings.length > 0 && (
+        {meetings.length > 0 && (
             <div className="meeting-list">
               <div className="meeting-list-title">Previous meetings</div>
-              {meetings.map((m) => (
-                <div
-                  key={m.id}
-                  className={`meeting-list-item ${activeMeeting?.id === m.id ? 'active' : ''}`}
-                  onClick={() => handleSelectMeeting(m.id)}
+
+            {meetings.map((m) => (
+              <div
+                key={m.id}
+                className={`meeting-list-item ${activeMeeting?.id === m.id ? 'active' : ''}`}
+                onClick={() => handleSelectMeeting(m.id)}
+              >
+                <span className="meeting-title">{m.title}</span>
+        
+                <span className="status-tag">{m.status}</span>
+        
+                <button
+                  className="delete-meeting-btn"
+                  title="Delete meeting"
+                  aria-label={`Delete ${m.title}`}
+                  disabled={deletingMeetingId === m.id}
+                  onClick={(e) => handleDeleteMeeting(e, m)}
                 >
-                  <span>{m.title}</span>
-                  <span className="status-tag">{m.status}</span>
-                </div>
-              ))}
-            </div>
-          )}
+                  {deletingMeetingId === m.id ? '…' : '🗑'}
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
         </aside>
 
         <main className="results-pane">
