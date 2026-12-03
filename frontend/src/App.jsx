@@ -7,6 +7,7 @@ import {
   generateItems,
   updateActionItem,
   deleteActionItem,
+  deleteMeeting,
   syncMeetingToNotion,
 } from './api.js';
 
