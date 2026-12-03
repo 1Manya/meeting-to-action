@@ -34,6 +34,13 @@ export async function getMeeting(id) {
   const res = await fetch(`${API_URL}/api/meetings/${id}`, { headers: authHeaders });
   return handleResponse(res);
 }
+export async function deleteMeeting(id) {
+  const res = await fetch(`${API_URL}/api/meetings/${id}`, {
+    method: 'DELETE',
+    headers: authHeaders,
+  });
+  return handleResponse(res);
+}
 
 export async function generateItems(meetingId) {
   const res = await fetch(`${API_URL}/api/meetings/${meetingId}/generate`, {
