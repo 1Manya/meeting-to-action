@@ -40,7 +40,58 @@ router.get('/', async (_req, res) => {
     res.status(500).json({ error: 'Failed to list meetings.' });
   }
 });
+// DELETE /api/meetings/:id — delete a meeting and its action items.
+router.delete('/:id', async (req, res) => {
+  const { id } = req.params;
 
+  if (!/^\d+$/.test(id)) {
+    return res.status(400).json({ error: 'Invalid meeting ID.' });
+  }
+
+  const client = await pool.connect();
+
+  try {
+    await client.query('BEGIN');
+
+    const meetingResult = await client.query(
+      `SELECT id FROM meetings WHERE id = $1`,
+      [id]
+    );
+
+    if (meetingResult.rows.length === 0) {
+      await client.query('ROLLBACK');
+      return res.status(404).json({ error: 'Meeting not found.' });
+    }
+
+    // Delete associated action items first.
+    await client.query(
+      `DELETE FROM action_items WHERE meeting_id = $1`,
+      [id]
+    );
+
+    // Delete the meeting.
+    await client.query(
+      `DELETE FROM meetings WHERE id = $1`,
+      [id]
+    );
+
+    await client.query('COMMIT');
+
+    res.json({
+      success: true,
+      message: 'Meeting deleted successfully.',
+      id: Number(id),
+    });
+
+  } catch (err) {
+    await client.query('ROLLBACK');
+    console.error('[meetings:delete]', err);
+    res.status(500).json({ error: 'Failed to delete meeting.' });
+
+  } finally {
+    client.release();
+  }
+});
 // GET /api/meetings/:id — one meeting plus its generated items.
 router.get('/:id', async (req, res) => {
   const { id } = req.params;
